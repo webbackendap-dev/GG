@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+/* ── Brand tokens (Alayah Production Brand Guidelines, March 2026) ─────────── */
+@theme {
+  --color-ink: #161616;
+  --color-char: #252525;
+  --color-char-2: #2e2b27;
+  --color-parchment: #fff8f3;
+  --color-sand: #f5e7cb;
+  --color-gold: #dbaa33;
+  --color-amber: #c58c3d;
+  --color-umber: #964e1b;
+  --color-mist: #b9b1a6; /* secondary text on ink, 8.6:1 */
+
+  --font-display: var(--font-cinzel), "Trajan Pro", Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --gradient-brand: linear-gradient(135deg, #dbaa33 0%, #c58c3d 50%, #964e1b 100%);
+  --gradient-button: linear-gradient(135deg, #e3b647 0%, #c58c3d 100%);
+  --header-h: 4.5rem;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-parchment);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.25rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+  line-height: 1.25;
+}
+.lede {
+  font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--color-mist);
+  max-width: 38rem;
+  text-wrap: pretty;
+}
+
+/* Gold gradient text, used once per page on the most important display line */
+.gold-text {
+  background: linear-gradient(100deg, #f0c75a 0%, #dbaa33 30%, #c58c3d 60%, #dbaa33 85%, #f0c75a 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ── Surfaces ───────────────────────────────────────────────────────────── */
+.band-light {
+  background: var(--color-parchment);
+  color: var(--color-ink);
+}
+.band-light .lede {
+  color: #4a4540;
+}
+
+.rule-gold {
+  height: 2px;
+  background: var(--gradient-brand);
+}
+
+/* Logo rendered with CSS masks so it takes any colour and is cached once */
+.logo-mask {
+  display: block;
+  background: currentColor;
+  -webkit-mask: var(--logo-src) center / contain no-repeat;
+  mask: var(--logo-src) center / contain no-repeat;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.975rem;
+  transition:
+    transform 0.35s var(--ease-out-soft),
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.35s;
+  will-change: transform;
+}
+.btn-gold {
+  background: var(--gradient-button);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 1px rgb(219 170 51 / 0.4) inset;
+}
+.btn-gold:hover {
+  box-shadow:
+    0 0 0 1px rgb(255 230 160 / 0.6) inset,
+    0 10px 30px -10px rgb(219 170 51 / 0.55);
+}
+.btn-ghost {
+  color: var(--color-parchment);
+  box-shadow: 0 0 0 1px rgb(255 248 243 / 0.25) inset;
+}
+.btn-ghost:hover {
+  box-shadow: 0 0 0 1px var(--color-gold) inset;
+  color: var(--color-gold);
+}
+.band-light .btn-ghost {
+  color: var(--color-ink);
+  box-shadow: 0 0 0 1px rgb(22 22 22 / 0.3) inset;
+}
+.band-light .btn-ghost:hover {
+  color: var(--color-umber);
+  box-shadow: 0 0 0 1px var(--color-umber) inset;
+}
+
+/* Twin-diamond bullet, from the base of the logomark */
+.diamonds {
+  display: inline-grid;
+  gap: 1px;
+  flex: none;
+}
+.diamonds::before,
+.diamonds::after {
+  content: "";
+  width: 0.42em;
+  height: 0.42em;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+/* Typed caret */
+.caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.82em;
+  margin-left: 0.06em;
+  background: var(--color-gold);
+  vertical-align: -0.05em;
+  will-change: opacity;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Line-mask reveal helper used by SplitText */
+.split-mask {
+  overflow: clip;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+/* ── Home intro ─────────────────────────────────────────────────────────────
+   Pure CSS so it starts at first paint instead of waiting for JS hydration
+   (the hero heading is the LCP element). Delays come from --d. */
+.intro-mark path {
+  animation: intro-strand 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.intro-mark path:nth-child(2) { animation-delay: 0.1s; }
+.intro-mark path:nth-child(3) { animation-delay: 0.2s; }
+.intro-mark path:nth-child(4) { animation-delay: 0.3s; }
+.intro-mark path:nth-child(5) { animation-delay: 0.4s; }
+.intro-mark path:nth-child(6) { animation-delay: 0.5s; }
+.intro-line {
+  animation: intro-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+.intro-fade {
+  animation: intro-fade 1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+.intro-phone {
+  animation: intro-phone 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+@keyframes intro-strand {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes intro-rise {
+  from { transform: translateY(110%); }
+}
+@keyframes intro-fade {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes intro-phone {
+  from { opacity: 0; transform: translateY(80px); }
+}
+
+/* Native dialog */
+dialog::backdrop {
+  background: rgb(10 9 8 / 0.78);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .caret {
+    animation: none;
+  }
+}

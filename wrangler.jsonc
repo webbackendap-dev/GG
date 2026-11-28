@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "alayah",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference used by OpenNext's caching; must match "name" above.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "alayah" }
+  ],
+  "r2_buckets": [
+    // Next.js page / "use cache" storage. Create with: npx wrangler r2 bucket create alayah-opennext-cache
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "alayah-opennext-cache" },
+    // Reel previews, thumbnails and Halal Beats files (admin uploads in phase 6).
+    // Create with: npx wrangler r2 bucket create alayah-media
+    { "binding": "MEDIA", "bucket_name": "alayah-media" }
+  ],
+  "d1_databases": [
+    // Cache-tag timestamps only (no site data). Create with: npx wrangler d1 create alayah-tag-cache
+    // then paste the printed database_id here.
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "alayah-tag-cache", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  "observability": { "enabled": true },
+  // Non-secret settings. Secrets (DATABASE_URL, RESEND_API_KEY, TURNSTILE_SECRET_KEY,
+  // REVALIDATE_SECRET) go in with `npx wrangler secret put NAME`, never in this file.
+  "vars": {
+    "EMAIL_FROM": "Alayah Production <hello@alayahproductions.com>"
+  }
+}

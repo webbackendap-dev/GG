@@ -1,6 +1,6 @@
 # Alayah Production website
 
-Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + GSAP + Lenis. Hosted on Cloudflare Workers (OpenNext); data in Neon (Drizzle); email via Resend; spam check via Turnstile; media in R2.
+Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + GSAP + Lenis. Hosted on Cloudflare Workers (OpenNext); data in Neon (Drizzle); email via Resend; spam check via Turnstile; media in Cloudinary.
 
 ```bash
 npm install
@@ -13,16 +13,16 @@ npm run deploy   # build and deploy to Cloudflare
 ## Backend setup (once)
 1. Copy `.env.example` to `.env.local` and fill it in (see the comments there).
 2. `npm run db:migrate` creates the tables in Neon; `npm run db:seed` loads `src/lib/content.ts`.
-3. Cloudflare: `npx wrangler r2 bucket create alayah-opennext-cache`, `npx wrangler r2 bucket create alayah-media`, `npx wrangler d1 create alayah-tag-cache` (paste its id into `wrangler.jsonc`), then `npx wrangler secret put` for `DATABASE_URL`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `REVALIDATE_SECRET`, plus `LEAD_NOTIFY_EMAIL`.
+3. Cloudflare: `npx wrangler r2 bucket create alayah-opennext-cache`, `npx wrangler d1 create alayah-tag-cache` (paste its id into `wrangler.jsonc`), then `npx wrangler secret put` for `DATABASE_URL`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `REVALIDATE_SECRET`, `CLOUDINARY_API_SECRET`, plus `LEAD_NOTIFY_EMAIL`.
 4. `DATABASE_URL` and the `NEXT_PUBLIC_*` values must also be set where the build runs: pages are prerendered from the database at build time, and a production build without a database fails on purpose rather than publishing sample content (`ALLOW_SEED_CONTENT=1` overrides this for local builds only).
 5. After editing content in the database: `curl -X POST <site>/api/revalidate -H "Authorization: Bearer <REVALIDATE_SECRET>"`.
 6. Leads whose team email failed are flagged in the admin (Enquiries) and on its overview.
 
 ## Admin (/admin)
-Edit reels, clients, results, services, process steps, FAQs and Halal Beats packs (with uploads to R2), and manage enquiries (status, notes, CSV export). Saving updates the live pages immediately.
+Edit reels, clients, results, services, process steps, FAQs and Halal Beats packs (with uploads to Cloudinary), and manage enquiries (status, notes, CSV export). Saving updates the live pages immediately.
 1. Cloudflare dashboard > Zero Trust > Access > Applications > Add a self-hosted app for `alayahproductions.com/admin` (and `/admin/*`), with an Allow policy for your email(s) and the one-time PIN login.
 2. Set `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` (the app's audience tag) and `ADMIN_EMAILS`. The server checks Cloudflare's signed token and the email on every admin page and save.
-3. Uploads need the `alayah-media` R2 bucket made public through a custom domain (e.g. `media.alayahproductions.com`), set as `NEXT_PUBLIC_MEDIA_URL`.
+3. Uploads need `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (Cloudinary console > Dashboard / API Keys). Files land in the `alayah/` folder of the media library.
 4. Local development: set `ADMIN_DEV_EMAIL` in `.env.local` to skip Access (`next dev` only).
 
 ## SEO

@@ -13,7 +13,7 @@ export const breakdowns = pgTable("breakdowns", {
   retention: integer("retention").notNull(),
   shares: text("shares").notNull(),
   poster: integer("poster").notNull().default(0),
-  videoUrl: text("video_url"), // muted, instrument-free preview (R2 URL or /public path)
+  videoUrl: text("video_url"), // muted, instrument-free preview (Cloudinary URL or /public path)
   analysis: jsonb("analysis")
     .$type<{
       hook: string[];
@@ -70,7 +70,7 @@ export const faqs = pgTable("faqs", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-/** Halal Beats packs. `fileUrl` is the R2 download link; null until the file is uploaded. */
+/** Halal Beats packs. `fileUrl` is the Cloudinary download link; null until the file is uploaded. */
 export const resources = pgTable("resources", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),

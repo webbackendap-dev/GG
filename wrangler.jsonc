@@ -14,10 +14,8 @@
   ],
   "r2_buckets": [
     // Next.js page / "use cache" storage. Create with: npx wrangler r2 bucket create alayah-opennext-cache
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "alayah-opennext-cache" },
-    // Reel previews, thumbnails and Halal Beats files (admin uploads in phase 6).
-    // Create with: npx wrangler r2 bucket create alayah-media
-    { "binding": "MEDIA", "bucket_name": "alayah-media" }
+    // (Admin media uploads go to Cloudinary, not R2: see src/lib/admin/media.ts.)
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "alayah-opennext-cache" }
   ],
   "d1_databases": [
     // Cache-tag timestamps only (no site data). Create with: npx wrangler d1 create alayah-tag-cache

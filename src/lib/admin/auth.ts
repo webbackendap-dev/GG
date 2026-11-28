@@ -1,10 +1,16 @@
 import "server-only";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 
 /**
- * Admin access = Cloudflare Access in front of /admin (email one-time code),
+ * Two ways in, picked by which env vars are set:
+ *
+ * A. Password (works on any host, e.g. Vercel): ADMIN_PASSWORD (12+ chars) and
+ *    ADMIN_SESSION_SECRET (32+ chars). Signing in sets a signed, httpOnly
+ *    session cookie (see src/app/admin/session.ts) checked on every request.
+ *
+ * B. Cloudflare Access in front of /admin (email one-time code),
  * plus this server-side check on every admin page and action:
  *   1. the Cf-Access-Jwt-Assertion header is a valid token signed by your
  *      Access team, issued for this application's audience (AUD) tag, and
@@ -16,7 +22,26 @@ import { cache } from "react";
  * ADMIN_EMAILS (comma-separated). Local `next dev` only: ADMIN_DEV_EMAIL skips Access.
  */
 
-export type AdminCheck = { ok: true; email: string } | { ok: false; reason: "not-configured" | "no-token" | "invalid" | "not-allowed" };
+export type AdminMode = "access" | "password";
+export type AdminCheck =
+  | { ok: true; email: string; mode: AdminMode | "dev" }
+  | { ok: false; mode: AdminMode | null; reason: "not-configured" | "no-token" | "invalid" | "not-allowed" | "signed-out" };
+
+export const SESSION_COOKIE = "alayah_admin";
+export const SESSION_HOURS = 12;
+const SESSION_ISSUER = "alayah-admin";
+
+/** Cloudflare Access wins when configured; otherwise password mode if its secrets are set. */
+export function adminMode(): AdminMode | null {
+  if (process.env.CF_ACCESS_TEAM_DOMAIN && process.env.CF_ACCESS_AUD && process.env.ADMIN_EMAILS) return "access";
+  if ((process.env.ADMIN_PASSWORD ?? "").length >= 12 && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32) return "password";
+  return null;
+}
+
+export function sessionKey() {
+  return new TextEncoder().encode(process.env.ADMIN_SESSION_SECRET ?? "");
+}
+export const sessionClaims = { issuer: SESSION_ISSUER, audience: SESSION_ISSUER } as const;
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 let jwksTeam: string | undefined;
@@ -35,14 +60,27 @@ export const checkAdmin = cache(async (): Promise<AdminCheck> => {
   // prerendered at build), whichever branch returns below.
   const token = (await headers()).get("cf-access-jwt-assertion");
 
+  const session = (await cookies()).get(SESSION_COOKIE)?.value;
+
   const dev = process.env.ADMIN_DEV_EMAIL;
-  if (process.env.NODE_ENV === "development" && dev) return { ok: true, email: dev };
+  if (process.env.NODE_ENV === "development" && dev) return { ok: true, email: dev, mode: "dev" };
 
-  const team = process.env.CF_ACCESS_TEAM_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const aud = process.env.CF_ACCESS_AUD;
-  if (!team || !aud || !process.env.ADMIN_EMAILS) return { ok: false, reason: "not-configured" };
+  const mode = adminMode();
+  if (!mode) return { ok: false, mode, reason: "not-configured" };
 
-  if (!token) return { ok: false, reason: "no-token" };
+  if (mode === "password") {
+    if (!session) return { ok: false, mode, reason: "signed-out" };
+    try {
+      await jwtVerify(session, sessionKey(), { ...sessionClaims, algorithms: ["HS256"] });
+      return { ok: true, email: "Admin", mode };
+    } catch {
+      return { ok: false, mode, reason: "signed-out" };
+    }
+  }
+
+  const team = process.env.CF_ACCESS_TEAM_DOMAIN!.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const aud = process.env.CF_ACCESS_AUD!;
+  if (!token) return { ok: false, mode, reason: "no-token" };
 
   if (!jwks || jwksTeam !== team) {
     jwks = createRemoteJWKSet(new URL(`https://${team}/cdn-cgi/access/certs`));
@@ -52,11 +90,11 @@ export const checkAdmin = cache(async (): Promise<AdminCheck> => {
     // Cloudflare Access signs with RS256; refuse anything else.
     const { payload } = await jwtVerify(token, jwks, { issuer: `https://${team}`, audience: aud, algorithms: ["RS256"] });
     const email = typeof payload.email === "string" ? payload.email : "";
-    if (!email || !allowed(email)) return { ok: false, reason: "not-allowed" };
-    return { ok: true, email };
+    if (!email || !allowed(email)) return { ok: false, mode, reason: "not-allowed" };
+    return { ok: true, email, mode };
   } catch (err) {
     console.warn("[admin] Access token rejected", err instanceof Error ? err.message : err);
-    return { ok: false, reason: "invalid" };
+    return { ok: false, mode, reason: "invalid" };
   }
 });
 

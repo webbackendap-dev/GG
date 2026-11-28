@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logomark } from "@/components/brand/Logo";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { SignInForm } from "@/components/admin/SignInForm";
+import { signOut } from "./session";
 import { checkAdmin } from "@/lib/admin/auth";
 import { sections } from "@/lib/admin/sections";
 
@@ -23,10 +25,11 @@ const nav = [
 
 const reasons = {
   "not-configured":
-    "Admin login isn't set up yet. Set CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD and ADMIN_EMAILS, and put /admin behind Cloudflare Access.",
+    "Admin login isn't set up yet. Set ADMIN_PASSWORD and ADMIN_SESSION_SECRET (or the Cloudflare Access variables) in the hosting settings.",
   "no-token": "Sign in through Cloudflare Access to use the admin.",
   invalid: "Your sign-in couldn't be verified. Sign out and sign in again.",
   "not-allowed": "This email address isn't on the admin list.",
+  "signed-out": "Sign in to edit the website.",
 } as const;
 
 async function Gate({ children }: { children: React.ReactNode }) {
@@ -34,10 +37,11 @@ async function Gate({ children }: { children: React.ReactNode }) {
   if (!check.ok) {
     return (
       <main className="mx-auto grid min-h-dvh max-w-md place-items-center px-5 text-center">
-        <div>
+        <div className="w-full">
           <Logomark className="mx-auto h-14 w-auto text-gold/80" />
           <h1 className="mt-6 font-[family-name:var(--font-display)] text-3xl">Admin</h1>
           <p className="mt-4 text-mist">{reasons[check.reason]}</p>
+          {check.reason === "signed-out" ? <SignInForm /> : null}
           <Link href="/" className="mt-8 inline-block text-gold underline underline-offset-4">
             Back to the website
           </Link>
@@ -62,9 +66,17 @@ async function Gate({ children }: { children: React.ReactNode }) {
             <Link href="/" className="hover:text-gold">
               View site
             </Link>
-            <a href="/cdn-cgi/access/logout" className="hover:text-gold">
-              Sign out
-            </a>
+            {check.mode === "access" ? (
+              <a href="/cdn-cgi/access/logout" className="hover:text-gold">
+                Sign out
+              </a>
+            ) : check.mode === "password" ? (
+              <form action={signOut}>
+                <button type="submit" className="hover:text-gold">
+                  Sign out
+                </button>
+              </form>
+            ) : null}
           </p>
         </div>
       </aside>

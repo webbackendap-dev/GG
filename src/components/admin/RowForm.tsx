@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { AdminFormState } from "@/app/admin/actions";
 import type { Field } from "@/lib/admin/sections";
 import { errorText, hint, input, label } from "./ui";
+import { UploadField } from "./UploadField";
 
 type Props = {
   action: (prev: AdminFormState, data: FormData) => Promise<AdminFormState>;
@@ -13,10 +14,12 @@ type Props = {
   isNew: boolean;
   cancelHref: string;
   singular: string;
+  sectionKey: string;
 };
 
-export function RowForm({ action, fields, initial, isNew, cancelHref, singular }: Props) {
+export function RowForm({ action, fields, initial, isNew, cancelHref, singular, sectionKey }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle", message: "" });
+  const [uploading, setUploading] = useState(0);
   const v = state.values ?? initial;
   const fe = state.fieldErrors ?? {};
 
@@ -68,26 +71,14 @@ export function RowForm({ action, fields, initial, isNew, cancelHref, singular }
                   ))}
                 </select>
               ) : f.type === "upload" ? (
-                <div className="grid gap-3">
-                  <input type="hidden" name={`${f.name}__current`} value={v[f.name] ?? ""} />
-                  {v[f.name] ? (
-                    <p className="flex flex-wrap items-center gap-4 text-sm">
-                      <a href={v[f.name]} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">
-                        Current file
-                      </a>
-                      <label className="flex items-center gap-2 text-mist">
-                        <input type="checkbox" name={`${f.name}__remove`} className="size-4 accent-[#dbaa33]" />
-                        Remove it
-                      </label>
-                    </p>
-                  ) : null}
-                  <input
-                    type="file"
-                    {...common}
-                    accept={f.accept}
-                    className="text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-char file:px-4 file:py-2 file:text-parchment hover:file:text-gold"
-                  />
-                </div>
+                <UploadField
+                  key={v[f.name] ?? ""}
+                  field={f}
+                  sectionKey={sectionKey}
+                  current={v[f.name] ?? ""}
+                  inputProps={common}
+                  onBusyChange={(d) => setUploading((n) => n + d)}
+                />
               ) : (
                 <input type={f.type === "number" ? "number" : "text"} {...common} min={f.min} max={f.max} defaultValue={v[f.name]} className={input} />
               )}
@@ -102,8 +93,8 @@ export function RowForm({ action, fields, initial, isNew, cancelHref, singular }
       })}
 
       <div className="flex flex-wrap items-center gap-4 pt-2">
-        <button type="submit" className="btn btn-gold disabled:opacity-60" disabled={pending}>
-          {pending ? "Saving…" : isNew ? `Add ${singular}` : "Save changes"}
+        <button type="submit" className="btn btn-gold disabled:opacity-60" disabled={pending || uploading > 0}>
+          {pending ? "Saving…" : uploading > 0 ? "Uploading…" : isNew ? `Add ${singular}` : "Save changes"}
         </button>
         <Link href={cancelHref} className="text-mist hover:text-parchment">
           Cancel

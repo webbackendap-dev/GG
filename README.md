@@ -20,6 +20,12 @@ npm run deploy   # build and deploy to Cloudflare
 
 ## Admin (/admin)
 Edit reels, clients, results, services, process steps, FAQs and Halal Beats packs (with uploads to Cloudinary), and manage enquiries (status, notes, CSV export). Saving updates the live pages immediately.
+
+Two sign-in options (see `src/lib/admin/auth.ts`):
+
+- **Password (any host, used on Vercel):** set `ADMIN_PASSWORD` (12+ chars) and `ADMIN_SESSION_SECRET` (32+ chars). `/admin` shows a password form; sessions last 12 hours in a signed httpOnly cookie.
+- **Cloudflare Access (when hosted on Cloudflare):** takes over when the three values below are set.
+
 1. Cloudflare dashboard > Zero Trust > Access > Applications > Add a self-hosted app for `alayahproductions.com/admin` (and `/admin/*`), with an Allow policy for your email(s) and the one-time PIN login.
 2. Set `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` (the app's audience tag) and `ADMIN_EMAILS`. The server checks Cloudflare's signed token and the email on every admin page and save.
 3. Uploads need `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (Cloudinary console > Dashboard / API Keys). Files land in the `alayah/` folder of the media library.

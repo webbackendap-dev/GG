@@ -51,6 +51,7 @@ export default async function EditRow({ params }: PageProps<"/admin/[section]/[i
         isNew={isNew}
         cancelHref={`/admin/${section.key}`}
         singular={section.singular}
+        sectionKey={section.key}
       />
     </>
   );

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { leads } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
-import { uploadMedia } from "@/lib/admin/media";
+import { createUploadTicket, uploadMedia, type UploadTicket } from "@/lib/admin/media";
 import { getSection, type Field, type Section } from "@/lib/admin/sections";
 import { CONTENT_TAG } from "@/lib/data";
 
@@ -74,6 +74,26 @@ function formValues(section: Section, data: FormData) {
     else values[f.name] = String(data.get(f.name) ?? "");
   }
   return values;
+}
+
+/**
+ * Signed ticket for the browser to upload one file straight to Cloudinary
+ * (see createUploadTicket). The field must be an upload field of the section.
+ */
+export async function prepareUpload(
+  sectionKey: string,
+  fieldName: string,
+  type: string,
+  size: number,
+): Promise<{ ok: true; ticket: UploadTicket } | { ok: false; error: string }> {
+  await requireAdmin();
+  const field = getSection(sectionKey)?.fields.find((f) => f.name === fieldName && f.type === "upload");
+  if (!field) return { ok: false, error: "Unknown upload field." };
+  try {
+    return { ok: true, ticket: await createUploadTicket(type, size, sectionKey, field.accept) };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
 }
 
 export async function saveRow(sectionKey: string, id: string | null, _prev: AdminFormState, data: FormData): Promise<AdminFormState> {

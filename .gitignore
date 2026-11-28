@@ -50,3 +50,4 @@ next-env.d.ts
 # private: brand kit (invoice with bank/CNIC/IBAN) and personal reference screenshots
 /brand/
 /reference/
+.neon

@@ -51,3 +51,5 @@ next-env.d.ts
 /brand/
 /reference/
 .neon
+
+.vercel
